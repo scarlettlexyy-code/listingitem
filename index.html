@@ -73,6 +73,10 @@ background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.18) 0)}
 .vk{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-top:7px}.vk em{font-style:normal}
 .heroinfo .mid{font-size:15px;margin-top:4px}.heroinfo .mid span{opacity:.8}
 .setup{flex:1}.setup small{display:block;margin-top:6px;opacity:.8}
+.hint2{font-size:11px;color:var(--mut);margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{padding:6px 10px;border-radius:99px;background:rgba(45,212,191,.12);border:1px solid var(--acc);font-size:12px;cursor:pointer}
+.chip small{color:var(--mut)}
 .hide{display:none}
 
 .hero{display:block;padding:18px}
@@ -160,8 +164,9 @@ background:linear-gradient(135deg,#38bdf833,#2dd4bf22)}
       <datalist id="dl-merek"></datalist>
       <div class="row">
         <div><label>Nomor Seri</label><input id="seri" placeholder="Kosong = otomatis"></div>
-        <div><label>Model/Tipe</label><input id="model" placeholder="Kosong = otomatis"></div>
+        <div><label>Model/Tipe</label><input id="model" list="dl-model" placeholder="Pilih / ketik, kosong = otomatis" autocomplete="off"><datalist id="dl-model"></datalist></div>
       </div>
+      <div id="modelPilih"></div>
       <label>Nama Pengecek *</label><input id="pengecek" placeholder="Nama lengkap">
       <div class="row">
         <div><label>Tanggal Pengecekan *</label><input id="tanggal" type="date"></div>
@@ -182,7 +187,7 @@ background:linear-gradient(135deg,#38bdf833,#2dd4bf22)}
 // Kosongkan jika dipakai langsung sebagai Web App Apps Script.
 // Jika di-host di Vercel, isi dengan URL Web App (…/exec).
 // GANTI dengan URL Web App Apps Script Anda (berakhiran /exec)
-let API_URL = 'https://script.google.com/macros/s/AKfycbzys-VKV9jx6-m32YZjSJ9C8fkX7wMe_4QcsvJtzbM6NzIF8pxP9eCw0CUO4VqP9-Tm/exec';
+let API_URL = 'GANTI_DENGAN_URL_WEB_APP_EXEC';
 function getApi(){
   let v = API_URL;
   if (!v || v.indexOf('GANTI_') >= 0) { try { v = localStorage.getItem('API_URL') || ''; } catch(e){ v = ''; } }
@@ -214,7 +219,7 @@ const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':
 function api(fn, action, payload){
   return new Promise((resolve, reject) => {
     if (isGAS) {
-      const r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      const r = google.script.run.withSuccessHandler(resolve).withFailureHandler(e => { const er = new Error((e && e.message) || String(e)); er.server = true; reject(er); });
       payload === undefined ? r[fn]() : r[fn](payload);
     } else {
       const base = getApi();
@@ -224,7 +229,7 @@ function api(fn, action, payload){
         let j;
         try { j = JSON.parse(t); }
         catch(e){ throw new Error('Server mengembalikan halaman HTML, bukan data. Periksa bahwa URL berakhiran /exec, akses diatur "Anyone", dan sudah deploy Versi baru.'); }
-        j.ok ? resolve(j.data) : reject(new Error(j.error));
+        if (j.ok) resolve(j.data); else { const er = new Error(j.error); er.server = true; reject(er); }
       }).catch(reject);
     }
   });
@@ -357,30 +362,78 @@ function resetCari(silent){
 function merekList(){ $('dl-merek').innerHTML = (MEREK[$('jenis').value]||[]).map(v => '<option value="'+v+'">').join(''); }
 function fmtRupiah(el){ const n = el.value.replace(/\D/g,''); el.value = n ? Number(n).toLocaleString('id-ID') : ''; }
 
+let sedangSimpan = false;
+function uid(){ return 'R' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
 function kirim(){
+  if (sedangSimpan) return;
   const data = {
     jenis:$('jenis').value, lokasi:$('lokasi').value, merek:$('merek').value,
     nomorSeri:$('seri').value, model:$('model').value, namaPengecek:$('pengecek').value,
     tanggal:$('tanggal').value, lokasiPengecekan:$('lokCek').value,
-    kondisi:$('kondisi').value, harga:$('harga').value
+    kondisi:$('kondisi').value, harga:$('harga').value, requestId: uid()
   };
   if(!data.merek.trim() || !data.namaPengecek.trim() || !data.lokasiPengecekan.trim() || !data.tanggal)
     return show('Lengkapi kolom bertanda *.','err');
-  $('btn').disabled = true; show('Menyimpan…','ok');
+
+  sedangSimpan = true; $('btn').disabled = true; show('Menyimpan…','ok');
+  let selesai = false, timer = null;
+  const akhir = () => { selesai = true; sedangSimpan = false; $('btn').disabled = false; clearTimeout(timer); };
 
   const sukses = r => {
-    $('btn').disabled = false;
-    if(!r || !r.ok) return show((r && r.error) || 'Gagal menyimpan.','err');
-    show('Tersimpan. Seri: '+r.nomorSeri+' | Model: '+r.model,'ok');
+    if (selesai) return;
+    akhir();
+    if (!r || !r.ok) return show((r && r.error) || 'Gagal menyimpan.','err');
+    show('Tersimpan'+(r.duplikat?' (sudah tercatat)':'')+'. Seri: '+r.nomorSeri+' | Model: '+r.model+(r.modelSama?' (memakai model yang sudah ada)':''),'ok');
     ['seri','model','merek','harga'].forEach(i => $(i).value='');
-    muatDaftar();
+    try { muatDaftar(); muatModel(); } catch(e){}
   };
-  const gagal = e => { $('btn').disabled=false; show('Error: '+(e.message||e),'err'); };
 
-  if (isGAS) google.script.run.withSuccessHandler(sukses).withFailureHandler(gagal).simpanAset(data);
-  else fetch(getApi(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data)})
-        .then(r => r.text()).then(parseJson).then(sukses).catch(gagal);
+  // Balasan bisa terlambat atau tidak sampai padahal data sudah masuk: cek dulu sebelum menyatakan gagal
+  const verifikasi = alasan => {
+    if (selesai) return;
+    show('Memeriksa apakah data sudah tersimpan…','ok');
+    api('cekPermintaan','check',{id:data.requestId}).then(r => {
+      if (selesai) return;
+      if (r && r.ok) sukses(r);
+      else { akhir(); show('Belum tersimpan ('+alasan+'). Silakan tekan Simpan lagi.','err'); }
+    }).catch(() => {
+      if (selesai) return;
+      akhir(); show('Tidak bisa memastikan hasilnya ('+alasan+'). Buka Cari Data dan cek dulu sebelum menyimpan ulang.','err');
+    });
+  };
+
+  timer = setTimeout(() => verifikasi('waktu habis'), 20000);
+  api('simpanAset','save',data).then(sukses).catch(e => {
+    if (selesai) return;
+    if (e && e.server) { akhir(); show('Error: '+e.message,'err'); }
+    else verifikasi((e && e.message) || 'koneksi terputus');
+  });
 }
+
+let MODELS = [];
+function muatModel(){ api('getModels','models').then(l => { MODELS = l || []; tampilModel(); }).catch(() => {}); }
+function modelUntuk(){
+  const j = $('jenis').value, m = $('merek').value.trim().toLowerCase();
+  let l = MODELS.filter(x => x.jenis === j);
+  if (m) { const lm = l.filter(x => String(x.merek).toLowerCase() === m); if (lm.length) l = lm; }
+  return l;
+}
+function tampilModel(){
+  const l = modelUntuk();
+  $('dl-model').innerHTML = l.map(x => '<option value="'+esc(x.model)+'">'+esc(x.merek)+' · '+x.jumlah+' unit</option>').join('');
+  $('modelPilih').innerHTML = l.length
+    ? '<div class="hint2">Model '+esc($('jenis').value)+' yang sudah ada — ketuk untuk memakai agar tidak dobel:</div><div class="chips">'+
+      l.slice(0,12).map(x => '<span class="chip" data-model="'+esc(x.model)+'" data-merek="'+esc(x.merek)+'">'+esc(x.model)+' <small>'+esc(x.merek)+' · '+x.jumlah+' unit</small></span>').join('')+'</div>'
+    : '';
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest ? e.target.closest('[data-model]') : null;
+  if (!c) return;
+  $('model').value = c.getAttribute('data-model');
+  if (!$('merek').value.trim() && c.getAttribute('data-merek') !== '-') $('merek').value = c.getAttribute('data-merek');
+  tampilModel();
+});
 
 function muatDaftar(){
   const render = list => { $('daftar').innerHTML = (list||[]).length ? list.map(item).join('') : '<div class="sub">Belum ada data.</div>'; };
@@ -393,9 +446,10 @@ function init(){
   opts('jenis', CONFIG.jenis); opts('lokasi', CONFIG.lokasi); opts('kondisi', CONFIG.kondisi);
   opts('c-jenis', CONFIG.jenis, true); opts('c-lokasi', CONFIG.lokasi, true); opts('c-kondisi', CONFIG.kondisi, true);
   $('tanggal').value = new Date().toISOString().slice(0,10);
-  $('jenis').addEventListener('change', merekList);
+  $('jenis').addEventListener('change', () => { merekList(); tampilModel(); });
+  $('merek').addEventListener('input', tampilModel);
   $('harga').addEventListener('input', () => fmtRupiah($('harga')));
-  merekList(); muatLokCek(); muatDash();
+  merekList(); muatLokCek(); muatDash(); muatModel();
 }
 window.addEventListener('load', () => setTimeout(init, 50));
 // ---- PWA ----
