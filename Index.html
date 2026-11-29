@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendataan Aset Villa</title>
+<style>
+:root{--acc:#2dd4bf;--acc2:#38bdf8;--bg:#06161d;--cs:#0e2f3c;--txt:#e6f6f8;--mut:#86a9b3;--line:rgba(255,255,255,.10);
+--baik:#34d399;--cukup:#38bdf8;--perlu:#fbbf24;--rusak:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px 16px 40px;min-height:100vh;
+background:radial-gradient(900px 500px at 0% -10%,#0f766e66,transparent),radial-gradient(800px 500px at 100% 0%,#0369a166,transparent),var(--bg)}
+.wrap{max-width:680px;margin:0 auto}
+h1{font-size:21px;text-align:center;margin:8px 0 2px;letter-spacing:.6px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{text-align:center;color:var(--mut);font-size:13px;margin-bottom:14px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;background:rgba(255,255,255,.05);padding:4px;border-radius:14px;border:1px solid var(--line)}
+.tabs button{flex:1;margin:0;padding:10px 4px;font-size:14px;background:transparent;color:var(--mut);border-radius:10px}
+.tabs button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#04222b}
+.card{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 8px 24px #0005;margin-bottom:12px;backdrop-filter:blur(8px)}
+label{display:block;font-size:13px;color:var(--acc);margin:12px 0 4px}
+input,select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid #1f4756;background:#071c25;color:var(--txt);font-size:16px}
+input:focus,select:focus{outline:none;border-color:var(--acc)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;font-size:16px;font-weight:700;color:#04222b;background:linear-gradient(135deg,var(--acc),var(--acc2));cursor:pointer}
+button:disabled{opacity:.6}
+button.ghost{background:rgba(255,255,255,.08);color:var(--acc)}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:14px;display:none}
+.msg.ok{display:block;background:#0b3a2c;color:var(--baik)}
+.msg.err{display:block;background:#3d1620;color:var(--rusak)}
+h2{font-size:15px;color:var(--acc);margin:20px 0 8px;display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:4px;height:16px;border-radius:4px;background:linear-gradient(var(--acc),var(--acc2))}
+.item{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.item b{color:#fff} .item small{color:var(--mut);display:block}
+.tag{float:right;font-size:11px;padding:2px 9px;border-radius:99px;background:rgba(255,255,255,.08)}
+.k-Baik{color:var(--baik)} .k-Cukup{color:var(--cukup)} .k-Perlu{color:var(--perlu)} .k-Rusak{color:var(--rusak)}
+.hero{display:flex;align-items:center;gap:18px;padding:18px;border-radius:20px;margin-bottom:12px;border:1px solid var(--line);
+background:linear-gradient(135deg,#0f766e99,#0369a199);box-shadow:0 10px 30px #0006}
+.ring{width:100px;height:100px;border-radius:50%;flex:none;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.18) 0)}
+.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#0b3b47}
+.ring b,.ring small{position:relative;z-index:1} .ring b{font-size:22px} .ring small{font-size:10px;color:var(--mut)}
+.heroinfo .big{font-size:30px;font-weight:800;line-height:1.1} .heroinfo .big span{font-size:13px;font-weight:500;opacity:.8}
+.heroinfo .nilai{font-size:18px;font-weight:700;margin-top:6px} .heroinfo small{opacity:.75;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;position:relative;overflow:hidden}
+.stat .ico{position:absolute;right:10px;top:8px;font-size:22px;opacity:.9}
+.stat .n{font-size:30px;font-weight:800;line-height:1.1} .stat .l{font-size:12px;color:var(--mut)}
+.s-Baik{background:linear-gradient(135deg,#34d39928,transparent)} .s-Baik .n{color:var(--baik)}
+.s-Cukup{background:linear-gradient(135deg,#38bdf828,transparent)} .s-Cukup .n{color:var(--cukup)}
+.s-Perlu{background:linear-gradient(135deg,#fbbf2428,transparent)} .s-Perlu .n{color:var(--perlu)}
+.s-Rusak{background:linear-gradient(135deg,#fb718528,transparent)} .s-Rusak .n{color:var(--rusak)}
+.donutbox{display:flex;align-items:center;gap:18px}
+.donut{width:130px;height:130px;border-radius:50%;flex:none;position:relative}
+.donut::after{content:attr(data-t);position:absolute;inset:24px;background:var(--cs);border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px}
+.leg div{font-size:13px;margin:5px 0} .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.08);margin-top:5px}
+.brow{margin-bottom:12px;font-size:13px} .brow span{color:var(--mut);float:right}
+.jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.jt{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center;cursor:pointer}
+.jt.kosong{opacity:.45}
+.je{font-size:20px}.jn{font-size:22px;font-weight:800;color:var(--acc)}.jl{font-size:11px;color:var(--mut);line-height:1.2}
+.jb{display:block;font-style:normal;font-size:10px;color:var(--perlu);margin-top:3px}
+.villa{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.vh{display:flex;justify-content:space-between;align-items:center}.vh span{color:var(--acc);font-size:12px}
+.vk{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-top:7px}.vk em{font-style:normal}
+.heroinfo .mid{font-size:15px;margin-top:4px}.heroinfo .mid span{opacity:.8}
+.setup{flex:1}.setup small{display:block;margin-top:6px;opacity:.8}
+.hide{display:none}
+
+.hero{display:block;padding:18px}
+.herotop{display:flex;align-items:center;gap:14px}
+.hico{font-size:34px;width:60px;height:60px;border-radius:18px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.hl{font-size:12px;opacity:.85;text-transform:uppercase;letter-spacing:1px}
+.hbig{font-size:44px;font-weight:800;line-height:1}
+.herotop .ring{margin-left:auto;width:84px;height:84px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.chip{font-size:12px;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.16);cursor:pointer}
+.hmini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.hmini div{background:rgba(0,0,0,.2);border-radius:12px;padding:10px;text-align:center}
+.hmini b{display:block;font-size:17px} .hmini small{font-size:11px;opacity:.8}
+.acbox{display:flex;align-items:center;gap:14px;padding:16px;border-radius:20px;margin-bottom:12px;border:1px solid var(--line);cursor:pointer;
+background:linear-gradient(135deg,#38bdf833,#2dd4bf22)}
+.acbox .ai{font-size:38px} .acbox .an{font-size:40px;font-weight:800;line-height:1;color:var(--acc2)}
+.acbox .at{flex:1} .acbox small{color:var(--mut);display:block;margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:12px 8px;text-align:center;cursor:pointer}
+.tile .ti{font-size:24px} .tile .tn{font-size:26px;font-weight:800;line-height:1.2;color:var(--acc)}
+.tile .tl{font-size:11px;color:var(--mut);min-height:26px;line-height:1.25}
+.tile.zero .tn{color:#4b6b75} .tile .bar{height:5px;margin-top:6px}
+@media(max-width:380px){.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>PENDATAAN ASET VILLA</h1>
+  <div class="sub">Agranusa Signature Villa</div>
+
+  <div class="tabs">
+    <button id="t-dash" class="on" onclick="tab('dash')">Dashboard</button>
+    <button id="t-cari" onclick="tab('cari')">Cari Data</button>
+    <button id="t-input" onclick="tab('input')">Input</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="p-dash">
+    <div id="hero" class="hero"></div>
+    <div class="grid" id="stats"></div>
+    <h2>Jumlah Barang per Jenis</h2>
+    <div class="jgrid" id="jenisGrid"></div>
+    <h2>Villa yang Dicek</h2>
+    <div id="villaList"></div>
+    <h2>Komposisi Kondisi Barang</h2>
+    <div class="card"><div class="donutbox"><div class="donut" id="donut"></div><div class="leg" id="legend"></div></div></div>
+    <h2>Kondisi per Lokasi Barang</h2>
+    <div class="card" id="perLokasi"></div>
+    <h2>Perlu Perhatian (Rusak / Perlu Perbaikan)</h2>
+    <div id="perhatian"></div>
+    <button class="ghost" onclick="muatDash()">Muat Ulang Dashboard</button>
+  </div>
+
+  <!-- CARI -->
+  <div id="p-cari" class="hide">
+    <div class="card">
+      <label>Lokasi Pengecekan</label>
+      <input id="c-lokcek" list="dl-lokcek" placeholder="Ketik atau pilih lokasi pengecekan" autocomplete="off">
+      <datalist id="dl-lokcek"></datalist>
+      <label>Kata Kunci (seri, model, merek, pengecek, tanggal)</label>
+      <input id="c-q" placeholder="Cari…">
+      <div class="row">
+        <div><label>Jenis Barang</label><select id="c-jenis"></select></div>
+        <div><label>Kondisi</label><select id="c-kondisi"></select></div>
+      </div>
+      <label>Lokasi Barang</label>
+      <select id="c-lokasi"></select>
+      <div class="row">
+        <button onclick="cari()">Cari</button>
+        <button class="ghost" onclick="resetCari()">Reset</button>
+      </div>
+    </div>
+    <div class="sub" id="c-info"></div>
+    <div id="c-hasil"></div>
+  </div>
+
+  <!-- INPUT -->
+  <div id="p-input" class="hide">
+    <div class="card">
+      <label>Jenis Barang *</label><select id="jenis"></select>
+      <label>Lokasi Barang *</label><select id="lokasi"></select>
+      <label>Merek *</label>
+      <input id="merek" list="dl-merek" placeholder="Contoh: Daikin" autocomplete="off">
+      <datalist id="dl-merek"></datalist>
+      <div class="row">
+        <div><label>Nomor Seri</label><input id="seri" placeholder="Kosong = otomatis"></div>
+        <div><label>Model/Tipe</label><input id="model" placeholder="Kosong = otomatis"></div>
+      </div>
+      <label>Nama Pengecek *</label><input id="pengecek" placeholder="Nama lengkap">
+      <div class="row">
+        <div><label>Tanggal Pengecekan *</label><input id="tanggal" type="date"></div>
+        <div><label>Lokasi Pengecekan *</label><input id="lokCek" list="dl-lokcek" placeholder="Isi manual"></div>
+      </div>
+      <label>Kondisi Barang *</label><select id="kondisi"></select>
+      <label>Perkiraan Harga Saat Ini (Rp)</label>
+      <input id="harga" inputmode="numeric" placeholder="Contoh: 5.500.000">
+      <button id="btn" onclick="kirim()">Simpan Data</button>
+      <div id="msg" class="msg"></div>
+    </div>
+    <h2>Data Terbaru</h2>
+    <div id="daftar"></div>
+  </div>
+</div>
+
+<script>
+// Kosongkan jika dipakai langsung sebagai Web App Apps Script.
+// Jika di-host di Vercel, isi dengan URL Web App (…/exec).
+let API_URL = '';
+function getApi(){ try { return API_URL || localStorage.getItem('API_URL') || ''; } catch(e){ return API_URL; } }
+
+const CONFIG = {
+  jenis:['AC','Pompa Kolam','Pompa Submersible','Pompa Pendorong','APC Pompa','Televisi','Speaker','Kulkas','Ceiling Fan','Ketel','Kompor Induksi','Water Heater','Hair Dryer','SDB'],
+  lokasi:['Living','Main Room','Second Room','Third Room'],
+  kondisi:['Baik','Cukup Baik','Perlu Perbaikan','Rusak']
+};
+const MEREK = {
+  'AC':['Daikin','Panasonic','LG','Sharp','Polytron'],'Pompa Kolam':['Pentair','Hayward','Sunsun','Grundfos'],
+  'Pompa Submersible':['Grundfos','Shimizu','Wasser','Ebara'],'Pompa Pendorong':['Grundfos','Shimizu','Wasser','Panasonic'],
+  'APC Pompa':['Grundfos','Shimizu','Ebara'],'Televisi':['TCL','Samsung','LG','Sony','Polytron'],
+  'Speaker':['JBL','Sony','Bose','Polytron'],'Kulkas':['Sharp','LG','Panasonic','Polytron','Samsung'],
+  'Ceiling Fan':['KDK','Panasonic','Maspion','Cosmos'],'Ketel':['Philips','Oxone','Maspion','Cosmos'],
+  'Kompor Induksi':['Philips','Sharp','Maspion','Rinnai'],'Water Heater':['Ariston','Modena','Rinnai','Wasser'],
+  'Hair Dryer':['Philips','Panasonic','Dyson','Remington'],'SDB':['Philips','Sharp','Panasonic']
+};
+const KCLS = {'Baik':'Baik','Cukup Baik':'Cukup','Perlu Perbaikan':'Perlu','Rusak':'Rusak'};
+const KCOL = {'Baik':'var(--baik)','Cukup Baik':'var(--cukup)','Perlu Perbaikan':'var(--perlu)','Rusak':'var(--rusak)'};
+
+const $ = id => document.getElementById(id);
+const isGAS = typeof google !== 'undefined' && google.script && google.script.run;
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---- Pemanggil API: google.script.run atau fetch ke Web App ---- */
+function api(fn, action, payload){
+  return new Promise((resolve, reject) => {
+    if (isGAS) {
+      const r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+      payload === undefined ? r[fn]() : r[fn](payload);
+    } else {
+      const base = getApi();
+      if (!base) return reject(new Error('URL Web App belum diisi'));
+      const qs = new URLSearchParams(Object.assign({action}, payload || {})).toString();
+      fetch(base + '?' + qs).then(r => r.text()).then(t => {
+        let j;
+        try { j = JSON.parse(t); }
+        catch(e){ throw new Error('Server mengembalikan halaman HTML, bukan data. Periksa bahwa URL berakhiran /exec, akses diatur "Anyone", dan sudah deploy Versi baru.'); }
+        j.ok ? resolve(j.data) : reject(new Error(j.error));
+      }).catch(reject);
+    }
+  });
+}
+
+function opts(sel, arr, semua){
+  $(sel).innerHTML = (semua ? '<option value="">Semua</option>' : '') + arr.map(v => '<option>'+v+'</option>').join('');
+}
+function show(t, cls){ const m=$('msg'); m.className='msg '+cls; m.textContent=t; }
+
+function tab(n){
+  ['dash','cari','input'].forEach(t => { $('p-'+t).classList.toggle('hide', t!==n); $('t-'+t).classList.toggle('on', t===n); });
+  if (n==='dash') muatDash();
+  if (n==='input') muatDaftar();
+  if (n==='cari') { muatLokCek(); }
+}
+
+/* ---------- DASHBOARD ---------- */
+const JIC = {'AC':'❄️','Pompa Kolam':'🏊','Pompa Submersible':'💧','Pompa Pendorong':'🔄','APC Pompa':'🛢️','Televisi':'📺','Speaker':'🔊','Kulkas':'🧊','Ceiling Fan':'🌀','Ketel':'☕','Kompor Induksi':'🍳','Water Heater':'🚿','Hair Dryer':'💨','SDB':'📦'};
+
+function muatDash(){
+  $('hero').innerHTML = '<div class="sub" style="margin:0">Memuat dashboard…</div>';
+  api('getDashboard','dashboard').then(d => {
+    try { renderDash(d); }
+    catch(e){ $('hero').innerHTML = '<div class="msg err">Gagal menampilkan dashboard: '+esc((e&&e.message)||e)+'</div>'; }
+  }).catch(e => {
+    const m = (e&&e.message)||String(e);
+    if (m.indexOf('belum diisi') >= 0) {
+      $('hero').innerHTML = '<div class="setup"><b>Hubungkan ke Google Apps Script</b><small>Tempel URL Web App (berakhiran /exec). Disimpan di browser ini.</small>'+
+        '<input id="apiurl" placeholder="https://script.google.com/macros/s/…/exec"><button onclick="simpanUrl()">Simpan &amp; Muat</button></div>';
+    } else {
+      $('hero').innerHTML = '<div class="setup"><div class="msg err">Gagal mengambil data: '+esc(m)+'</div>'+
+        '<input id="apiurl" placeholder="Ganti URL Web App (/exec)" value="'+esc(getApi())+'"><button onclick="simpanUrl()">Simpan &amp; Muat Ulang</button></div>';
+    }
+  });
+}
+function simpanUrl(){
+  const v = $('apiurl').value.trim();
+  if (!v) return;
+  API_URL = v;
+  try { localStorage.setItem('API_URL', v); } catch(e){}
+  muatDash(); muatLokCek();
+}
+
+function renderDash(d){
+  const k = d.kondisi, tot = d.total, villas = d.villa || [];
+  const layak = tot ? Math.round((k['Baik']+k['Cukup Baik'])/tot*100) : 0;
+  $('hero').innerHTML =
+    '<div class="ring" style="--p:'+layak+'"><b>'+layak+'%</b><small>layak pakai</small></div>'+
+    '<div class="heroinfo"><div class="big">'+d.totalVilla+' <span>villa dicek</span></div>'+
+    '<div class="mid"><b>'+tot+'</b> <span>barang terdata</span></div>'+
+    '<div class="nilai">Rp '+Number(d.totalNilai).toLocaleString('id-ID')+'</div><small>Total perkiraan nilai aset</small></div>';
+
+  const ic = {'Baik':'✅','Cukup Baik':'👍','Perlu Perbaikan':'🛠️','Rusak':'⚠️'};
+  $('stats').innerHTML = CONFIG.kondisi.map(n =>
+    '<div class="stat s-'+KCLS[n]+'" data-k="'+n+'"><div class="ico">'+ic[n]+'</div><div class="n">'+k[n]+'</div><div class="l">'+n+'</div></div>').join('');
+
+  $('jenisGrid').innerHTML = CONFIG.jenis.map(j => {
+    const o = d.perJenis[j] || {total:0};
+    const bad = (o['Rusak']||0) + (o['Perlu Perbaikan']||0);
+    return '<div class="jt'+(o.total?'':' kosong')+'" data-j="'+esc(j)+'"><div class="je">'+(JIC[j]||'📦')+'</div><div class="jn">'+o.total+'</div><div class="jl">'+esc(j)+'</div>'+
+      (bad ? '<i class="jb">'+bad+' perlu cek</i>' : '')+'</div>';
+  }).join('');
+
+  $('villaList').innerHTML = villas.length ? villas.map(v =>
+    '<div class="villa" data-l="'+esc(v.nama)+'"><div class="vh"><b>🏡 '+esc(v.nama)+'</b><span>'+v.total+' barang ›</span></div>'+
+    '<div class="bar">'+CONFIG.kondisi.map(n => v[n] ? '<div style="width:'+(v[n]/v.total*100)+'%;background:'+KCOL[n]+'"></div>' : '').join('')+'</div>'+
+    '<div class="vk">'+CONFIG.kondisi.map(n => v[n] ? '<em style="color:'+KCOL[n]+'">'+v[n]+' '+n+'</em>' : '').join('')+'</div></div>').join('')
+    : '<div class="sub">Belum ada data.</div>';
+
+  let acc = 0, seg = [];
+  CONFIG.kondisi.forEach(n => { const p = tot ? k[n]/tot*100 : 0; if (p) seg.push(KCOL[n]+' '+acc+'% '+(acc+p)+'%'); acc += p; });
+  $('donut').style.background = seg.length ? 'conic-gradient('+seg.join(',')+')' : 'rgba(255,255,255,.08)';
+  $('donut').setAttribute('data-t', tot);
+  $('legend').innerHTML = CONFIG.kondisi.map(n =>
+    '<div><span class="dot" style="background:'+KCOL[n]+'"></span>'+n+': <b>'+k[n]+'</b>'+(tot?' ('+Math.round(k[n]/tot*100)+'%)':'')+'</div>').join('');
+
+  $('perLokasi').innerHTML = Object.keys(d.perLokasi).filter(x => d.perLokasi[x].total).map(x => {
+    const o = d.perLokasi[x];
+    return '<div class="brow">'+esc(x)+'<span>'+o.total+' unit</span><div class="bar">'+
+      CONFIG.kondisi.map(n => o[n] ? '<div style="width:'+(o[n]/o.total*100)+'%;background:'+KCOL[n]+'"></div>' : '').join('')+'</div></div>';
+  }).join('') || '<div class="sub">Belum ada data.</div>';
+
+  $('perhatian').innerHTML = d.perhatian.length ? d.perhatian.map(item).join('') : '<div class="sub">Tidak ada barang rusak / perlu perbaikan.</div>';
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest ? e.target.closest('[data-k],[data-l],[data-j]') : null;
+  if (el) bukaCari(el.getAttribute('data-k')||'', el.getAttribute('data-l')||'', el.getAttribute('data-j')||'');
+});
+
+function item(x){
+  return '<div class="item"><span class="tag k-'+(KCLS[x.kondisi]||'')+'">'+esc(x.kondisi)+'</span><b>'+esc(x.jenis)+'</b> • '+esc(x.lokasi)+
+    '<small>'+esc(x.merek)+' / '+esc(x.model)+' / '+esc(x.nomorSeri)+'</small>'+
+    '<small>Dicek: '+esc(x.lokasiPengecekan)+' • '+esc(x.tanggal)+' • '+esc(x.pengecek)+' • Rp '+esc(x.harga)+'</small></div>';
+}
+
+/* ---------- CARI ---------- */
+function muatLokCek(){
+  api('getLokasiCek','lokcek').then(list => {
+    $('dl-lokcek').innerHTML = (list||[]).map(v => '<option value="'+esc(v)+'">').join('');
+  }).catch(()=>{});
+}
+function bukaCari(kondisi, lokCek, jenis){
+  tab('cari');
+  resetCari(true);
+  if (kondisi) $('c-kondisi').value = kondisi;
+  if (lokCek) $('c-lokcek').value = lokCek;
+  if (jenis) $('c-jenis').value = jenis;
+  cari();
+}
+function cari(){
+  const f = { q:$('c-q').value, lokasiCek:$('c-lokcek').value, jenis:$('c-jenis').value,
+              lokasi:$('c-lokasi').value, kondisi:$('c-kondisi').value };
+  $('c-info').textContent = 'Mencari…';
+  api('cariData','search', f).then(r => {
+    $('c-info').textContent = r.length + ' data ditemukan' + (r.length>=200 ? ' (maks. 200 terbaru)' : '');
+    $('c-hasil').innerHTML = r.length ? r.map(item).join('') : '';
+  }).catch(e => { $('c-info').textContent = 'Gagal: '+(e.message||e); });
+}
+function resetCari(silent){
+  ['c-q','c-lokcek'].forEach(i => $(i).value='');
+  ['c-jenis','c-kondisi','c-lokasi'].forEach(i => $(i).value='');
+  if (!silent) { $('c-hasil').innerHTML=''; $('c-info').textContent=''; }
+}
+['c-q','c-lokcek'].forEach(id => document.addEventListener('DOMContentLoaded', () =>
+  $(id).addEventListener('keydown', e => { if(e.key==='Enter') cari(); })));
+
+/* ---------- INPUT ---------- */
+function merekList(){ $('dl-merek').innerHTML = (MEREK[$('jenis').value]||[]).map(v => '<option value="'+v+'">').join(''); }
+function fmtRupiah(el){ const n = el.value.replace(/\D/g,''); el.value = n ? Number(n).toLocaleString('id-ID') : ''; }
+
+function kirim(){
+  const data = {
+    jenis:$('jenis').value, lokasi:$('lokasi').value, merek:$('merek').value,
+    nomorSeri:$('seri').value, model:$('model').value, namaPengecek:$('pengecek').value,
+    tanggal:$('tanggal').value, lokasiPengecekan:$('lokCek').value,
+    kondisi:$('kondisi').value, harga:$('harga').value
+  };
+  if(!data.merek.trim() || !data.namaPengecek.trim() || !data.lokasiPengecekan.trim() || !data.tanggal)
+    return show('Lengkapi kolom bertanda *.','err');
+  $('btn').disabled = true; show('Menyimpan…','ok');
+
+  const sukses = r => {
+    $('btn').disabled = false;
+    if(!r || !r.ok) return show((r && r.error) || 'Gagal menyimpan.','err');
+    show('Tersimpan. Seri: '+r.nomorSeri+' | Model: '+r.model,'ok');
+    ['seri','model','merek','harga'].forEach(i => $(i).value='');
+    muatDaftar();
+  };
+  const gagal = e => { $('btn').disabled=false; show('Error: '+(e.message||e),'err'); };
+
+  if (isGAS) google.script.run.withSuccessHandler(sukses).withFailureHandler(gagal).simpanAset(data);
+  else fetch(getApi(), {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(data)})
+        .then(r => r.text()).then(parseJson).then(sukses).catch(gagal);
+}
+
+function muatDaftar(){
+  const render = list => { $('daftar').innerHTML = (list||[]).length ? list.map(item).join('') : '<div class="sub">Belum ada data.</div>'; };
+  if (isGAS) google.script.run.withSuccessHandler(render).getDaftar(20);
+  else if (getApi()) fetch(getApi()+'?action=list').then(r=>r.text()).then(parseJson).then(r=>render(r.data)).catch(()=>{});
+}
+
+/* ---------- INIT ---------- */
+function init(){
+  opts('jenis', CONFIG.jenis); opts('lokasi', CONFIG.lokasi); opts('kondisi', CONFIG.kondisi);
+  opts('c-jenis', CONFIG.jenis, true); opts('c-lokasi', CONFIG.lokasi, true); opts('c-kondisi', CONFIG.kondisi, true);
+  $('tanggal').value = new Date().toISOString().slice(0,10);
+  $('jenis').addEventListener('change', merekList);
+  $('harga').addEventListener('input', () => fmtRupiah($('harga')));
+  merekList(); muatLokCek(); muatDash();
+}
+window.addEventListener('load', () => setTimeout(init, 50));
+</script>
+</body>
+</html>
