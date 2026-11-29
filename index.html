@@ -182,7 +182,7 @@ background:linear-gradient(135deg,#38bdf833,#2dd4bf22)}
 // Kosongkan jika dipakai langsung sebagai Web App Apps Script.
 // Jika di-host di Vercel, isi dengan URL Web App (…/exec).
 // GANTI dengan URL Web App Apps Script Anda (berakhiran /exec)
-let API_URL = 'GANTI_DENGAN_URL_WEB_APP_EXEC';
+let API_URL = 'https://script.google.com/macros/s/AKfycbzys-VKV9jx6-m32YZjSJ9C8fkX7wMe_4QcsvJtzbM6NzIF8pxP9eCw0CUO4VqP9-Tm/exec';
 function getApi(){
   let v = API_URL;
   if (!v || v.indexOf('GANTI_') >= 0) { try { v = localStorage.getItem('API_URL') || ''; } catch(e){ v = ''; } }
