@@ -77,6 +77,10 @@ background:conic-gradient(#fff calc(var(--p)*1%),rgba(255,255,255,.18) 0)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .chip{padding:6px 10px;border-radius:99px;background:rgba(45,212,191,.12);border:1px solid var(--acc);font-size:12px;cursor:pointer}
 .chip small{color:var(--mut)}
+.small{margin-top:8px;padding:8px;font-size:13px}
+.lokbaru{display:flex;gap:8px;margin-top:8px}
+.lokbaru input{flex:1}
+.lokbaru button{width:auto;margin:0;padding:0 14px;font-size:14px}
 .hide{display:none}
 
 .hero{display:block;padding:18px}
@@ -159,6 +163,13 @@ background:linear-gradient(135deg,#38bdf833,#2dd4bf22)}
     <div class="card">
       <label>Jenis Barang *</label><select id="jenis"></select>
       <label>Lokasi Barang *</label><select id="lokasi"></select>
+      <button type="button" class="ghost small" onclick="bukaLokBaru()">+ Tambah Lokasi Barang</button>
+      <div id="lokBaruBox" class="lokbaru hide">
+        <input id="lokBaru" placeholder="Nama lokasi, mis. Dapur" maxlength="40">
+        <button type="button" id="btnSimpanLok" onclick="simpanLokBaru()">Simpan</button>
+        <button type="button" class="ghost" onclick="bukaLokBaru()">Batal</button>
+      </div>
+      <div id="lokInfo" class="hint2"></div>
       <label>Merek *</label>
       <input id="merek" list="dl-merek" placeholder="Contoh: Daikin" autocomplete="off">
       <datalist id="dl-merek"></datalist>
@@ -175,6 +186,7 @@ background:linear-gradient(135deg,#38bdf833,#2dd4bf22)}
       <label>Kondisi Barang *</label><select id="kondisi"></select>
       <label>Perkiraan Harga Saat Ini (Rp)</label>
       <input id="harga" inputmode="numeric" placeholder="Contoh: 5.500.000">
+      <div id="hargaInfo" class="hint2"></div>
       <button id="btn" onclick="kirim()">Simpan Data</button>
       <div id="msg" class="msg"></div>
     </div>
@@ -385,7 +397,7 @@ function kirim(){
     akhir();
     if (!r || !r.ok) return show((r && r.error) || 'Gagal menyimpan.','err');
     show('Tersimpan'+(r.duplikat?' (sudah tercatat)':'')+'. Seri: '+r.nomorSeri+' | Model: '+r.model+(r.modelSama?' (memakai model yang sudah ada)':''),'ok');
-    ['seri','model','merek','harga'].forEach(i => $(i).value='');
+    ['seri','model','merek','harga'].forEach(i => $(i).value=''); hargaAuto = false; $('hargaInfo').textContent = '';
     try { muatDaftar(); muatModel(); } catch(e){}
   };
 
@@ -411,8 +423,58 @@ function kirim(){
   });
 }
 
+/* ---- Harga otomatis dari model yang sama ---- */
+let hargaAuto = false;
+const normKey = v => String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+function hapusHargaAuto(){
+  if (hargaAuto) { $('harga').value = ''; hargaAuto = false; }
+  $('hargaInfo').textContent = '';
+}
+function isiDariModel(m){
+  if (!m) return;
+  if (!$('merek').value.trim() && m.merek && m.merek !== '-') $('merek').value = m.merek;
+  if (m.harga && (!$('harga').value.trim() || hargaAuto)) {
+    $('harga').value = Number(m.harga).toLocaleString('id-ID');
+    hargaAuto = true;
+    $('hargaInfo').textContent = 'Harga terisi otomatis dari model '+m.model+'. Boleh diubah.';
+  }
+}
+function cocokModel(){
+  const v = normKey($('model').value);
+  const m = v ? MODELS.find(x => x.jenis === $('jenis').value && normKey(x.model) === v) : null;
+  if (m) isiDariModel(m); else hapusHargaAuto();
+}
+
+/* ---- Lokasi barang bisa ditambah ---- */
+function renderLokasi(pilih){
+  const a = $('lokasi').value, b = $('c-lokasi').value;
+  opts('lokasi', CONFIG.lokasi); opts('c-lokasi', CONFIG.lokasi, true);
+  if (CONFIG.lokasi.indexOf(a) >= 0) $('lokasi').value = a;
+  if (CONFIG.lokasi.indexOf(b) >= 0) $('c-lokasi').value = b;
+  if (pilih) $('lokasi').value = pilih;
+}
+function muatLokasi(){
+  api('getLokasiBarang','lokasi').then(l => { if (l && l.length) { CONFIG.lokasi = l; renderLokasi(); } }).catch(() => {});
+}
+function bukaLokBaru(){
+  const box = $('lokBaruBox');
+  box.classList.toggle('hide');
+  if (!box.classList.contains('hide')) $('lokBaru').focus(); else $('lokBaru').value = '';
+}
+function simpanLokBaru(){
+  const nama = $('lokBaru').value.trim();
+  if (!nama) { $('lokInfo').textContent = 'Isi nama lokasi dulu.'; return; }
+  $('btnSimpanLok').disabled = true; $('lokInfo').textContent = 'Menyimpan lokasi…';
+  api('tambahLokasi','tambahlokasi',{nama}).then(r => {
+    CONFIG.lokasi = r.daftar; renderLokasi(r.nama);
+    $('lokBaru').value = ''; $('lokBaruBox').classList.add('hide');
+    $('lokInfo').textContent = r.sudahAda ? 'Lokasi "'+r.nama+'" sudah ada, langsung dipilih.' : 'Lokasi "'+r.nama+'" ditambahkan dan dipilih.';
+  }).catch(e => { $('lokInfo').textContent = 'Gagal: '+((e && e.message) || e); })
+    .finally(() => { $('btnSimpanLok').disabled = false; });
+}
+
 let MODELS = [];
-function muatModel(){ api('getModels','models').then(l => { MODELS = l || []; tampilModel(); }).catch(() => {}); }
+function muatModel(){ api('getModels','models').then(l => { MODELS = l || []; tampilModel(); cocokModel(); }).catch(() => {}); }
 function modelUntuk(){
   const j = $('jenis').value, m = $('merek').value.trim().toLowerCase();
   let l = MODELS.filter(x => x.jenis === j);
@@ -424,14 +486,15 @@ function tampilModel(){
   $('dl-model').innerHTML = l.map(x => '<option value="'+esc(x.model)+'">'+esc(x.merek)+' · '+x.jumlah+' unit</option>').join('');
   $('modelPilih').innerHTML = l.length
     ? '<div class="hint2">Model '+esc($('jenis').value)+' yang sudah ada — ketuk untuk memakai agar tidak dobel:</div><div class="chips">'+
-      l.slice(0,12).map(x => '<span class="chip" data-model="'+esc(x.model)+'" data-merek="'+esc(x.merek)+'">'+esc(x.model)+' <small>'+esc(x.merek)+' · '+x.jumlah+' unit</small></span>').join('')+'</div>'
+      l.slice(0,12).map(x => '<span class="chip" data-model="'+esc(x.model)+'" data-merek="'+esc(x.merek)+'">'+esc(x.model)+' <small>'+esc(x.merek)+' · '+x.jumlah+' unit'+(x.harga?' · Rp '+Number(x.harga).toLocaleString('id-ID'):'')+'</small></span>').join('')+'</div>'
     : '';
 }
 document.addEventListener('click', e => {
   const c = e.target.closest ? e.target.closest('[data-model]') : null;
   if (!c) return;
-  $('model').value = c.getAttribute('data-model');
-  if (!$('merek').value.trim() && c.getAttribute('data-merek') !== '-') $('merek').value = c.getAttribute('data-merek');
+  const nama = c.getAttribute('data-model');
+  $('model').value = nama;
+  isiDariModel(MODELS.find(x => x.jenis === $('jenis').value && x.model === nama));
   tampilModel();
 });
 
@@ -446,10 +509,12 @@ function init(){
   opts('jenis', CONFIG.jenis); opts('lokasi', CONFIG.lokasi); opts('kondisi', CONFIG.kondisi);
   opts('c-jenis', CONFIG.jenis, true); opts('c-lokasi', CONFIG.lokasi, true); opts('c-kondisi', CONFIG.kondisi, true);
   $('tanggal').value = new Date().toISOString().slice(0,10);
-  $('jenis').addEventListener('change', () => { merekList(); tampilModel(); });
+  $('jenis').addEventListener('change', () => { merekList(); tampilModel(); cocokModel(); });
   $('merek').addEventListener('input', tampilModel);
-  $('harga').addEventListener('input', () => fmtRupiah($('harga')));
-  merekList(); muatLokCek(); muatDash(); muatModel();
+  $('model').addEventListener('input', cocokModel);
+  $('model').addEventListener('change', cocokModel);
+  $('harga').addEventListener('input', () => { hargaAuto = false; $('hargaInfo').textContent = ''; fmtRupiah($('harga')); });
+  merekList(); muatLokCek(); muatDash(); muatModel(); muatLokasi();
 }
 window.addEventListener('load', () => setTimeout(init, 50));
 // ---- PWA ----
